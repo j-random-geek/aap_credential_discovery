@@ -1,0 +1,17 @@
+---
+- name: Get Galaxy credentials for Organization
+  ansible.builtin.set_fact:
+    __this_org_galaxy: "{{ query('ansible.controller.controller_api', 'organizations/' +
+      cred_discover_organization.id | string + '/galaxy_credentials', return_all=true,
+      host=cred_discover_host, oauth_token=cred_discover_token,
+      verify_ssl=cred_discover_ssl_validation) }}"
+
+- name: Process Galaxy credentials
+  ansible.builtin.include_tasks:
+    file: credential.yml
+  loop: "{{ __this_org_galaxy }}"
+  loop_control:
+    loop_var: __this_credential
+
+
+...

@@ -1,0 +1,19 @@
+---
+- name: Get organization Job Templates and initialize variables
+  ansible.builtin.set_fact:
+    __this_org_jts_all: "{{ query('ansible.controller.controller_api',
+      'organizations/' + cred_discover_organization.id | string + '/job_templates/',
+      return_all=true,
+      host=cred_discover_host, oauth_token=cred_discover_token,
+      verify_ssl=cred_discover_ssl_validation) }}"
+    __all_jt_creds: []
+
+- name: Process credentials for each JT
+  ansible.builtin.include_tasks:
+    file: "job_template.yml"
+  loop: "{{ __this_org_jts_all }}"
+  loop_control:
+    loop_var: __this_jt
+
+
+...

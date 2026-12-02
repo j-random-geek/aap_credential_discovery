@@ -1,0 +1,22 @@
+---
+- name: DEBUG | Show JT name and org
+  when:
+    - ansible_verbosity >= 2
+  ansible.builtin.debug:
+    msg: "Processing JT {{ __this_jt.summary_fields.organization.name }}::{{ __this_jt.name }}"
+- name: Find all JT credentials
+  ansible.builtin.set_fact:
+    __all_jt_creds: "{{ query('ansible.controller.controller_api',
+      'job_templates/' + __this_jt.id | string + '/credentials/', return_all=true,
+      host=cred_discover_host, oauth_token=cred_discover_token,
+      verify_ssl=cred_discover_ssl_validation) }}"
+
+- name: Include JT credentials
+  ansible.builtin.include_tasks:
+    file: credential.yml
+  loop: "{{ __all_jt_creds }}"
+  loop_control:
+    loop_var: __this_credential
+
+
+...

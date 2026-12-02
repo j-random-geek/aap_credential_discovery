@@ -1,0 +1,7 @@
+---
+# defaults file for ee_discover
+
+ee_discover_ssl_validation: true
+
+
+...

@@ -1,0 +1,59 @@
+---
+# tasks file for cred_discover
+
+- name: Retrieve Organization data
+  ansible.builtin.set_fact:
+    cred_discover_organization: "{{ (query('ansible.controller.controller_api',
+      'organizations', query_params={'name': cred_discover_org}, expect_one=true,
+      host=cred_discover_host, oauth_token=cred_discover_token,
+      verify_ssl=cred_discover_ssl_validation)) | first }}"
+
+- name: DEBUG | Show org
+  when:
+    - ansible_verbosity >= 2
+  ansible.builtin.debug:
+    var: cred_discover_organization
+
+# - name: Get organization credentials
+#   ansible.builtin.set_fact:
+#     __this_org_credentials: "{{ query('ansible.controller.controller_api',
+#       'organizations/' + cred_discover_organization.id | string + '/credentials/',
+#       return_all=true,
+#       host=cred_discover_host, oauth_token=cred_discover_token,
+#       verify_ssl=cred_discover_ssl_validation) }}"
+
+# - name: Include org credentials
+#   vars:
+#     credential_use: organization
+#   ansible.builtin.include_tasks:
+#     file: credential.yml
+#   loop: "{{ __this_org_credentials }}"
+#   loop_control:
+#     loop_var: __this_credential
+
+- name: Find org Galaxy credentials
+  vars:
+    credential_use: galaxy
+  ansible.builtin.include_tasks:
+    file: galaxy_creds.yml
+
+- name: Find org projects
+  vars:
+    credential_use: project
+  ansible.builtin.include_tasks:
+    file: projects.yml
+
+- name: Find org job templates
+  vars:
+    credential_use: jt
+  ansible.builtin.include_tasks:
+    file: job_templates.yml
+
+- name: Find org inventories and inventory sources
+  vars:
+    credential_use: inventory
+  ansible.builtin.include_tasks:
+    file: inventories.yml
+
+
+...

@@ -1,0 +1,163 @@
+---
+
+- name: Discovery of credentials used in AAP
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars:
+    credential_output_file: "{{ output_file | default('../aap_credentials.csv') }}"
+  tasks:
+    - name: Require Controller credentials
+      ansible.builtin.assert:
+        that:
+          - lookup('env', 'AAP_HOSTNAME') | length > 0
+          - lookup('env', 'AAP_TOKEN') | length > 0
+        fail_msg: >-
+          Set AAP_HOSTNAME and AAP_TOKEN.
+
+    - name: Initialize output variable
+      ansible.builtin.set_fact:
+        credential_info:
+          - id: Credential ID
+            name: Credential name
+            type: Credential type
+            org: Organization
+            owners: Owners
+            jt: Job Template
+            credentials: Credentials
+            project: Project
+            inv_sources: Inventory source
+            ees: Execution Environment
+            galaxy: Galaxy credential
+            unused: Possibly Unused
+        unused_credentials: []
+
+    - name: Get all credentials, EEs, and Organizations
+      block:
+        - name: Set auth variables
+          no_log: true
+          ansible.builtin.set_fact:
+            my_gateway: "{{ lookup('env', 'AAP_HOSTNAME') }}"
+            my_token: "{{ lookup('env', 'AAP_TOKEN') }}"
+            my_ssl_validate: "{{ lookup('env', 'AAP_VALIDATE_CERTS', default=true) }}"
+
+        - name: Get all credentials in system
+          ansible.builtin.set_fact:
+            all_credentials: "{{ query('ansible.controller.controller_api', 'credentials',
+              return_all=true,
+              host=my_gateway, oauth_token=my_token, verify_ssl=my_ssl_validate) }}"
+
+        - name: DEBUG | Show the number of credentials
+          when:
+            - ansible_verbosity >= 1
+          ansible.builtin.debug:
+            msg: "We have discovered {{ all_credentials | count }} credentials at {{ my_gateway }}"
+
+        - name: Get all Execution Environments
+          ansible.builtin.set_fact:
+            all_ees: "{{ query('ansible.controller.controller_api', 'execution_environments',
+              return_all=true,
+              host=my_gateway, oauth_token=my_token, verify_ssl=my_ssl_validate) }}"
+
+        - name: DEBUG | Show the number of EEs
+          when:
+            - ansible_verbosity >= 1
+          ansible.builtin.debug:
+            msg: "We have discovered {{ all_ees | count }} execution environments at {{ my_gateway }}"
+
+        - name: Get all Organizations
+          ansible.builtin.set_fact:
+            all_orgs: "{{ query('ansible.controller.controller_api', 'organizations',
+              return_all=true,
+              host=my_gateway, oauth_token=my_token, verify_ssl=my_ssl_validate) }}"
+
+        - name: DEBUG | Show the number of Orgs
+          when:
+            - ansible_verbosity >= 1
+          ansible.builtin.debug:
+            msg: "There are {{ all_orgs | count }} organizations at {{ my_gateway }}"
+
+    - name: Tabulate EE credentials
+      vars:
+        ee_discover_host: "{{ lookup('env', 'AAP_HOSTNAME') }}"
+        ee_discover_token: "{{ lookup('env', 'AAP_TOKEN') }}"
+        ee_discover_ssl_validation: "{{ lookup('env', 'AAP_VALIDATE_CERTS', default=true) }}"
+      block:
+        - name: Discover credentials per EE
+          ansible.builtin.include_role:
+            name: ee_discover
+          loop: "{{ all_ees }}"
+          loop_control:
+            loop_var: this_ee
+
+    - name: Disover organization credentials
+      vars:
+        cred_discover_host: "{{ lookup('env', 'AAP_HOSTNAME') }}"
+        cred_discover_token: "{{ lookup('env', 'AAP_TOKEN') }}"
+        cred_discover_ssl_validation: "{{ lookup('env', 'AAP_VALIDATE_CERTS', default=true) }}"
+        cred_discover_org: "{{ this_organization.name }}"
+      block:
+        - name: Discover credentials per org
+          ansible.builtin.include_role:
+            name: cred_discover
+          loop: "{{ all_orgs }}"
+          loop_control:
+            loop_var: this_organization
+
+    - name: Compare found credentials with all credentials
+      ansible.builtin.set_fact:
+        used_credential_ids: "{{ credential_info | rejectattr('id', 'eq',
+          'Credential ID') | map(attribute='id') | map('int') | sort | unique }}"
+        all_credential_ids: "{{ all_credentials | map(attribute='id') |
+          sort | unique }}"
+        unused_credential_ids: "{{ (all_credentials | map(attribute='id') | sort |
+          unique) | difference(credential_info | rejectattr('id', 'eq',
+          'Credential ID') | map(attribute='id') | map('int') | sort |
+          unique) }}"
+
+    - name: Extract actual credential data
+      ansible.builtin.set_fact:
+        unused_credentials: "{{ (all_credentials | selectattr('id', 'in',
+          unused_credential_ids)) | community.general.json_query('[].{name: name,
+          id: id}') }}"
+
+    - name: Add unused credentials to data
+      vars:
+        cred_discover_host: "{{ lookup('env', 'AAP_HOSTNAME') }}"
+        cred_discover_token: "{{ lookup('env', 'AAP_TOKEN') }}"
+        cred_discover_ssl_validation: "{{ lookup('env', 'AAP_VALIDATE_CERTS', default=true) }}"
+        cred_discover_org: "{{ this_organization.name }}"
+        credential_use: unused  # noqa: var-naming[no-role-prefix]
+      ansible.builtin.include_role:
+        name: cred_discover
+        tasks_from: credential.yml
+      loop: "{{ all_credentials | selectattr('id', 'in', unused_credential_ids) }}"
+      loop_control:
+        loop_var: __this_credential
+
+    - name: Show credential_info variable
+      when:
+        - ansible_verbosity >= 1
+      ansible.builtin.debug:
+        var: credential_info
+
+    - name: Show possibly-unused credentials
+      ansible.builtin.debug:
+        var: unused_credentials
+
+    - name: Show overall status
+      ansible.builtin.debug:
+        msg: "We found {{ credential_info | rejectattr('id', 'eq', 'Credential ID') |
+          count }} credential uses, covering {{ used_credential_ids | count }}
+          individual credentials. The total number of credentials on the system
+          is {{ all_credentials | count }}."
+
+    - name: Write out credential CSV file
+      ansible.builtin.template:
+        src: aap_credentials.csv.j2
+        dest: "{{ credential_output_file }}"
+        mode: '0644'
+
+
+...

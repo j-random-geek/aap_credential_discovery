@@ -1,0 +1,20 @@
+---
+- name: Get organization inventories
+  ansible.builtin.set_fact:
+    __this_org_inventories: "{{ query('ansible.controller.controller_api',
+      'organizations/' + cred_discover_organization.id | string + '/inventories/',
+      return_all=true,
+      host=cred_discover_host, oauth_token=cred_discover_token,
+      verify_ssl=cred_discover_ssl_validation) }}"
+
+- name: Process inventory
+  when:
+    - __this_inventory.has_inventory_sources
+  ansible.builtin.include_tasks:
+    file: "inventory.yml"
+  loop: "{{ __this_org_inventories }}"
+  loop_control:
+    loop_var: __this_inventory
+
+
+...

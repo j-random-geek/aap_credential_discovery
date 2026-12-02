@@ -1,0 +1,6 @@
+---
+# Define glob expressions to ignore
+ignores:
+  - ".github/**"
+
+...

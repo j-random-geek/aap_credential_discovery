@@ -1,0 +1,7 @@
+---
+# Defaults file for cred_discover role
+
+cred_discover_ssl_validation: true
+
+
+...

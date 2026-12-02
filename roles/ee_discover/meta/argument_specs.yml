@@ -1,0 +1,29 @@
+---
+argument_specs:
+  main:
+    short_description: Role to discover credentials used by execution environments
+    description:
+      - This role looks for credentials used by execution environments (which can
+        be organization-specific or global) so that unused credentials can be
+        identified for cleanup.
+    author:
+      - Richard Stevenson <rstevens@redhat.com>
+    options:
+      ee_discover_host:
+        description: The base URL of the AAP Gateway (e.g. https://ansible.myorg.com)
+        type: str
+        required: true
+
+      ee_discover_token:
+        description: The API token to use for AAP authentication
+        type: str
+        required: true
+
+      ee_discover_ssl_validation:
+        description: Whether or not to validate SSL certificates
+        type: bool
+        required: false
+        default: true
+
+
+...

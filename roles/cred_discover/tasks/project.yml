@@ -1,0 +1,20 @@
+---
+- name: DEBUG | Show project name and org
+  when:
+    - ansible_verbosity >= 1
+  ansible.builtin.debug:
+    msg: "Processing project {{ __this_project.summary_fields.organization.name }}::{{ __this_project.name }}"
+
+- name: Retrieve Project credential
+  ansible.builtin.set_fact:
+    __project_credential: "{{ all_credentials | selectattr('id', 'eq', __this_project.credential) }}"
+
+- name: Include project credential
+  ansible.builtin.include_tasks:
+    file: credential.yml
+  loop: "{{ __project_credential }}"
+  loop_control:
+    loop_var: __this_credential
+
+
+...

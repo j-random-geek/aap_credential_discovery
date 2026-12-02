@@ -1,0 +1,15 @@
+---
+- name: Check inventory source credentials
+  ansible.builtin.set_fact:
+    __inventory_source_credential: "{{ all_credentials | selectattr('id', 'eq',
+      __this_inventory_source.credential) }}"
+
+- name: Include inventory source credential
+  ansible.builtin.include_tasks:
+    file: credential.yml
+  loop: "{{ __inventory_source_credential }}"
+  loop_control:
+    loop_var: __this_credential
+
+
+...

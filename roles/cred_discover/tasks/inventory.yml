@@ -1,0 +1,25 @@
+---
+- name: DEBUG | Show inventory name and org
+  when:
+    - ansible_verbosity >= 1
+  ansible.builtin.debug:
+    msg: "Processing inventory {{ __this_inventory.summary_fields.organization.name }}::{{ __this_inventory.name }}"
+
+- name: Retrieve inventory sources
+  ansible.builtin.set_fact:
+    __inventory_sources: "{{ query('ansible.controller.controller_api', 'inventories/' +
+      __this_inventory.id | string + '/inventory_sources/', return_all=true,
+      host=cred_discover_host, oauth_token=cred_discover_token,
+      verify_ssl=cred_discover_ssl_validation) }}"
+
+- name: Process inventory source
+  when:
+    - __this_inventory_source.credential is match('[0-9]+$')
+  ansible.builtin.include_tasks:
+    file: inventory_source.yml
+  loop: "{{ __inventory_sources }}"
+  loop_control:
+    loop_var: __this_inventory_source
+
+
+...

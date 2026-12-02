@@ -1,0 +1,33 @@
+---
+argument_specs:
+  main:
+    short_description: Role to discover credentials used by an organization
+    description:
+      - This role looks for credentials created by, and used by, an organization
+        so that unused credentials can be identified for cleanup.
+    author:
+      - Richard Stevenson <rstevens@redhat.com>
+    options:
+      cred_discover_org:
+        description: The Organization you wish to discover credentials within.
+        type: str
+        required: true
+
+      cred_discover_host:
+        description: The base URL of the AAP Gateway (e.g. https://ansible.myorg.com)
+        type: str
+        required: true
+
+      cred_discover_token:
+        description: The API token to use for AAP authentication
+        type: str
+        required: true
+
+      cred_discover_ssl_validation:
+        description: Whether or not to validate SSL certificates
+        type: bool
+        required: false
+        default: true
+
+
+...

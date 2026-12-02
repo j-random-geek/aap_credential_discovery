@@ -1,0 +1,59 @@
+---
+# tasks file for ee_discover
+
+- name: Initialize variables
+  ansible.builtin.set_fact:
+    __this_ee_cred_org: ''
+    __this_ee_cred_owners: ''
+
+- name: Check EE credential
+  when:
+    - this_ee.credential is defined
+    - this_ee.credential is match('[0-9]+$')
+  block:
+    - name: Initialise variable and find credential
+      ansible.builtin.set_fact:
+        __this_ee_cred: "{{ (query('ansible.controller.controller_api', 'credentials/'
+          + (this_ee.credential | string) + '/',
+          host=my_gateway, oauth_token=my_token, verify_ssl=my_ssl_validate)) | first }}"
+
+    - name: Get the credential Organization if it is set
+      when:
+        - this_ee_cred.organization is defined
+        - this_ee-cred.organization is match('[0-9]+$')
+      ansible.builtin.set_fact:
+        __this_ee_cred_org: "{{ (all_orgs | selectattr('id', 'eq', __this_ee_cred.organization | int) | first).name }}"
+
+    - name: Get credential owners
+      when:
+        - __this_ee_cred.summary_fields.owners is defined
+        - __this_ee_cred.summary_fields.owners | count >0
+      ansible.builtin.set_fact:
+        __this_ee_cred_owners: "{%- for OWNER in __this_ee_cred.summary_fields.owners -%}
+          {%- if OWNER.type == 'organization' -%}Org:{%- elif OWNER.type == 'user' -%}
+          User:{%- endif -%} {{ OWNER.name }}{{ '; ' if not loop.last }}{%- endfor -%}"
+
+    - name: Create credential struct for this EE
+      ansible.builtin.set_fact:
+        __ee_credential:
+          id: "{{ this_ee.credential | int }}"
+          name: "{{ __this_ee_cred.name }}"
+          type: "{{ __this_ee_cred.summary_fields.credential_type.name }}"
+            # org: "{% if __this_ee_cred.organization is integer %}{{ __this_ee_cred.organization }}{% else %}{{ '' }}{% endif %}"
+          org: "{%- if __this_ee_cred_org == '' -%}{{ '' }}{%- else -%}
+            {{ __this_ee_cred_org }}{%- endif -%}"  # noqa: jinja[spacing]
+          owners: "{{ __this_ee_cred_owners }}"
+          jt: ''
+          credentials: ''
+          project: ''
+          inv_sources: ''
+          ees: "{{ this_ee.name }}"
+          galaxy: ''
+          unused: false
+
+    - name: Add credential to total summary  # noqa: var-naming[no-role-prefix]
+      ansible.builtin.set_fact:
+        credential_info: "{{ credential_info | default([]) + [__ee_credential] }}"
+
+
+...
