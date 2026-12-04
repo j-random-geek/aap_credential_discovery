@@ -39,6 +39,8 @@ An optional variable can be used to disable SSL validation when connecting to th
 `AAP_VALIDATE_CERTS`: Set to `false` if your AAP instance uses SSL certificates that are
 not recognised by the system on which you run the tool.
 
+For convenience, the file `aap_creds.sh` can be modified and used to set these variables.
+
 An optional parameter, `output_file`, can be set as an extravar to control where the
 output CSV file is written. This defaults to `../aap_credentials.csv`.
 

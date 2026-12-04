@@ -143,6 +143,8 @@
         var: credential_info
 
     - name: Show possibly-unused credentials
+      when:
+        - ansible_verbosity >= 2
       ansible.builtin.debug:
         var: unused_credentials
 
