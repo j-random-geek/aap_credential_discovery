@@ -25,6 +25,7 @@
             org: Organization
             owners: Owners
             jt: Job Template
+            lastrun: Last JT Run
             credentials: Credentials
             project: Project
             inv_sources: Inventory source

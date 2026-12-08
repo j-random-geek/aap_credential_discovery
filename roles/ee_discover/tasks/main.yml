@@ -44,6 +44,7 @@
             {{ __this_ee_cred_org }}{%- endif -%}"  # noqa: jinja[spacing]
           owners: "{{ __this_ee_cred_owners }}"
           jt: ''
+          lastrun: ''
           credentials: ''
           project: ''
           inv_sources: ''
